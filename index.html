@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101927">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="スマホで遊べるオリジナル落ちものパズル">
+<link rel="manifest" href="manifest.webmanifest">
+<title>ぷにぷにパズル</title>
+<style>
+:root{color-scheme:dark;--bg:#101927;--panel:#1c2b40;--muted:#a9b8cc;--accent:#ffcf55}
+*{box-sizing:border-box}html{height:100%;background:#101927}body{margin:0;background:radial-gradient(circle at top,#263d5a,#101927 65%);color:#fff;font-family:system-ui,sans-serif;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;overscroll-behavior:none}
+main{width:min(100%,440px);min-height:100vh;min-height:100dvh;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:7px}
+header{width:100%;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:21px;margin:0}.sub{font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.stat{background:var(--panel);border:1px solid #40516a;border-radius:12px;padding:8px;text-align:center}.stat small{display:block;color:var(--muted)}.stat strong{font-size:22px}
+#banner{height:34px;font-size:25px;font-weight:900;color:var(--accent);text-shadow:0 0 12px #ffb52d;text-align:center}
+#board{width:min(88vw,360px,calc((100dvh - 300px)/2));max-width:360px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:7px;border-radius:15px;background:#0b1421;border:2px solid #40516a;box-shadow:0 12px 30px #0006;touch-action:manipulation}
+.cell{aspect-ratio:1;border-radius:50%;background:#253448;box-shadow:inset 0 2px 5px #0008;position:relative}
+.cell.filled{box-shadow:inset 0 3px 3px #ffffff8c,inset 0 -5px 0 #0004,0 2px 3px #0008}
+.cell.pop{animation:pop .42s ease-in-out infinite alternate}
+@keyframes pop{to{transform:scale(1.18);filter:brightness(2) drop-shadow(0 0 8px white)}}
+.cell.burst{animation:burst .35s ease-in forwards}
+@keyframes burst{to{transform:scale(1.65);opacity:0;filter:brightness(3)}}
+.cell.bounce{animation:bounce .3s ease-out}
+@keyframes bounce{0%{transform:scale(1,.72)}40%{transform:scale(1.14,.9)}70%{transform:scale(.92,1.12)}100%{transform:scale(1)}}
+.controls{width:min(100%,330px);display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+button{border:1px solid #526782;border-radius:13px;background:#24364e;color:white;padding:13px 10px;font-size:20px;font-weight:800;box-shadow:0 3px 0 #101927;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:none}button.primary{background:#e5a82e;color:#172235;border-color:#ffd778}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.actions button{font-size:15px;padding:11px 14px}
+#message{min-height:24px;text-align:center;font-size:14px;color:#d9e5f5}
+footer{font-size:11px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body><main>
+<header><h1>🫧 ぷにぷにパズル</h1><span id="status" class="sub">準備OK</span></header>
+<div class="stats"><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>CHAIN</small><strong id="chain">0</strong></div><div class="stat"><small>NEXT</small><strong id="next">🔴🔵</strong></div></div>
+<div id="banner" aria-live="polite"></div><div id="board" aria-label="6列12段のゲーム盤"></div>
+<div class="sub">同じ色を上下左右に4個以上つなげて消そう！</div>
+<div class="controls"><button id="left" aria-label="左">←</button><button id="rotate" aria-label="回転">↻</button><button id="right" aria-label="右">→</button><button id="down" style="grid-column:2" aria-label="下">↓</button></div>
+<div class="actions"><button class="primary" id="start">▶ スタート</button><button id="pause">Ⅱ 停止</button><button id="reset">↻ リセット</button><button id="sound">🔊 音 ON</button><button id="fullscreen">⛶ 全画面</button></div>
+<div id="message" aria-live="polite">スタートを押してね！</div>
+<footer>← → 移動・↑ 回転・↓ 高速落下・Space 一気に落下・P 停止<br>ホーム画面に追加するとアプリのように遊べます。</footer>
+</main>
+<script>
+(()=>{
+const W=6,H=12,C=['#ff5964','#39a8ff','#ffd447','#a879f5','#42d69b'],E=['🔴','🔵','🟡','🟣','🟢'];
+const $=id=>document.getElementById(id);
+let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,sound=true,ctx=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function tone(f=440,d=.12,type='sine',v=.06){if(!sound)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
+function rand(){return Math.floor(Math.random()*5)}
+function makePair(){let p={x:2,y:0,c:[next[0],next[1]],rot:0};next=[rand(),rand()];return p}
+function cells(p=pair){if(!p)return[];let dx=[0,1,0,-1][p.rot],dy=[-1,0,1,0][p.rot];return[{x:p.x,y:p.y,c:p.c[0]},{x:p.x+dx,y:p.y+dy,c:p.c[1]}]}
+function valid(p){return cells(p).every(a=>a.x>=0&&a.x<W&&a.y<H&&(a.y<0||board[a.y][a.x]===-1))}
+function render(flash=new Set(),burst=new Set(),bounce=new Set()){
+ let m=board.map(r=>r.slice());if(pair)for(let a of cells())if(a.y>=0&&a.y<H&&a.x>=0&&a.x<W)m[a.y][a.x]=a.c;
+ $('board').innerHTML='';for(let y=0;y<H;y++)for(let x=0;x<W;x++){let d=document.createElement('div'),c=m[y][x],k=y*W+x;d.className='cell'+(c>=0?' filled':'')+(flash.has(k)?' pop':'')+(burst.has(k)?' burst':'')+(bounce.has(k)?' bounce':'');if(c>=0)d.style.background=C[c];$('board').append(d)}
+ $('score').textContent=score;$('chain').textContent=chain;$('next').textContent=E[next[0]]+E[next[1]];
+}
+function gravity(){let moved=false;for(let y=H-2;y>=0;y--)for(let x=0;x<W;x++)if(board[y][x]>=0&&board[y+1][x]===-1){board[y+1][x]=board[y][x];board[y][x]=-1;moved=true}return moved}
+async function settle(){while(gravity()){render();await sleep(85)}}
+function groups(){let seen=new Set(),out=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){let key=y*W+x;if(board[y][x]<0||seen.has(key))continue;let color=board[y][x],stack=[[x,y]],g=[];seen.add(key);while(stack.length){let [a,b]=stack.pop();g.push([a,b]);for(let [nx,ny] of [[a+1,b],[a-1,b],[a,b+1],[a,b-1]]){let k=ny*W+nx;if(nx>=0&&nx<W&&ny>=0&&ny<H&&!seen.has(k)&&board[ny][nx]===color){seen.add(k);stack.push([nx,ny])}}}if(g.length>=4)out.push(...g)}return out}
+async function resolve(){await settle();let depth=0,total=0;while(true){let g=groups();if(!g.length)break;depth++;total+=g.length;let keys=new Set(g.map(([x,y])=>y*W+x));$('banner').textContent=depth+'連鎖！ ✨';$('message').textContent=g.length+'個消える！';render(keys);tone(430+depth*115,.2,'triangle',.08);await sleep(420);render(new Set(),keys);await sleep(350);for(let [x,y] of g)board[y][x]=-1;render();await settle();score+=g.length*10*depth;$('score').textContent=score}chain=depth;$('chain').textContent=depth;if(depth){$('banner').textContent=depth+'連鎖！！ 🎉';$('message').textContent=total+'個消去！';tone(620+depth*130,.4,'sine',.08)}else{$('banner').textContent='';$('message').textContent='次の一手！'}}
+function move(dx,dy){if(!running||paused||over||busy)return false;let p={...pair,x:pair.x+dx,y:pair.y+dy};if(valid(p)){pair=p;render();return true}return false}
+function rotate(){if(!running||paused||over||busy)return;let p={...pair,rot:(pair.rot+1)%4};if(!valid(p)){p.x++;if(!valid(p)){p.x-=2;if(!valid(p))return}}pair=p;render();tone(330,.06)}
+function step(){if(!move(0,1))lock()}
+function drop(){if(!running||paused||over||busy)return;while(move(0,1)){}lock()}
+async function lock(){if(!pair||busy||paused||over)return;busy=true;let landed=[];for(let a of cells()){if(a.y<0){end();return}board[a.y][a.x]=a.c;landed.push(a.y*W+a.x)}pair=null;render(new Set(),new Set(),new Set(landed));tone(250,.08,'triangle');await sleep(200);await resolve();if(!over){pair=makePair();if(!valid(pair)){render();end();return}render()}busy=false}
+function end(){over=true;running=false;clearInterval(timer);$('status').textContent='ゲーム終了';$('message').textContent='ゲームオーバー！ SCORE '+score;$('banner').textContent='GAME OVER';$('start').textContent='▶ もう一度'}
+function tick(){clearInterval(timer);timer=setInterval(()=>{if(running&&!paused&&!busy&&!over)step()},650)}
+function fresh(){clearInterval(timer);board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=makePair();running=true;paused=over=busy=false;$('status').textContent='プレイ中';$('banner').textContent='';$('message').textContent='同じ色を4個以上！';$('start').textContent='▶ スタート';$('pause').textContent='Ⅱ 停止';render();tick();tone(520,.1)}
+function togglePause(){if(over||!running)return;paused=!paused;$('status').textContent=paused?'一時停止':'プレイ中';$('pause').textContent=paused?'▶ 再開':'Ⅱ 停止';$('message').textContent=paused?'休憩中です':'ゲーム再開！'}
+$('start').onclick=()=>{if(!running||over)fresh()};$('reset').onclick=fresh;$('pause').onclick=togglePause;
+$('left').onclick=()=>move(-1,0);$('right').onclick=()=>move(1,0);$('down').onclick=step;$('rotate').onclick=rotate;
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊 音 ON':'🔇 音 OFF';if(sound)tone(500)};
+async function toggleFullscreen(){
+  try{
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+      if(screen.orientation && screen.orientation.lock){try{await screen.orientation.lock('portrait')}catch(e){}}
+      $('fullscreen').textContent='⤢ 全画面解除';
+    }else{
+      await document.exitFullscreen();
+      $('fullscreen').textContent='⛶ 全画面';
+    }
+  }catch(e){
+    $('message').textContent='全画面表示はホーム画面からの起動時に利用できます。';
+  }
+}
+$('fullscreen').onclick=toggleFullscreen;
+document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'⤢ 全画面解除':'⛶ 全画面'});
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(e.key)){e.preventDefault()}if(e.key==='ArrowLeft')move(-1,0);if(e.key==='ArrowRight')move(1,0);if(e.key==='ArrowDown')step();if(e.key==='ArrowUp')rotate();if(e.key===' ')drop();if(e.key.toLowerCase()==='p')togglePause()});
+fresh();running=false;clearInterval(timer);$('status').textContent='準備OK';$('message').textContent='スタートを押してね！';
+})();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body></html>
