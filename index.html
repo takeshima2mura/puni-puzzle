@@ -51,7 +51,7 @@ footer{font-size:10px;line-height:1.15;color:var(--muted);text-align:center}
 (()=>{
 const W=6,H=12,C=['#ff5964','#39a8ff','#ffd447','#a879f5','#42d69b'],E=['🔴','🔵','🟡','🟣','🟢'];
 const $=id=>document.getElementById(id);
-let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,lockTimer=null,sound=true,ctx=null,musicTimer=null,musicStep=0;
+let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,lockTimer=null,sound=true,ctx=null,musicTimer=null,musicStep=0,blockedRotationAt=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function tone(f=440,d=.12,type='sine',v=.06){if(!sound)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
 function rand(){return Math.floor(Math.random()*5)}
@@ -68,15 +68,50 @@ async function settle(){while(gravity()){render();await sleep(85)}}
 function groups(){let seen=new Set(),out=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){let key=y*W+x;if(board[y][x]<0||seen.has(key))continue;let color=board[y][x],stack=[[x,y]],g=[];seen.add(key);while(stack.length){let [a,b]=stack.pop();g.push([a,b]);for(let [nx,ny] of [[a+1,b],[a-1,b],[a,b+1],[a,b-1]]){let k=ny*W+nx;if(nx>=0&&nx<W&&ny>=0&&ny<H&&!seen.has(k)&&board[ny][nx]===color){seen.add(k);stack.push([nx,ny])}}}if(g.length>=4)out.push(...g)}return out}
 async function resolve(){await settle();let depth=0,total=0;while(true){let g=groups();if(!g.length)break;depth++;total+=g.length;let keys=new Set(g.map(([x,y])=>y*W+x));$('banner').textContent=depth+'連鎖！ ✨';$('message').textContent=g.length+'個消える！';render(keys);tone(430+depth*115,.2,'triangle',.08);await sleep(420);render(new Set(),keys);await sleep(350);for(let [x,y] of g)board[y][x]=-1;render();await settle();score+=g.length*10*depth;$('score').textContent=score}chain=depth;$('chain').textContent=depth;if(depth){$('banner').textContent=depth+'連鎖！！ 🎉';$('message').textContent=total+'個消去！';tone(620+depth*130,.4,'sine',.08)}else{$('banner').textContent='';$('message').textContent='次の一手！'}}
 function move(dx,dy){if(!running||paused||over||busy)return false;let p={...pair,x:pair.x+dx,y:pair.y+dy};if(valid(p)){pair=p;render();refreshLockDelay();return true}return false}
-function rotate(){if(!running||paused||over||busy)return;let p={...pair,rot:(pair.rot+1)%4};if(!valid(p)){p.x++;if(!valid(p)){p.x-=2;if(!valid(p))return}}pair=p;render();refreshLockDelay();tone(330,.06)}
-function scheduleLock(){if(lockTimer!==null)return;lockTimer=setTimeout(()=>{lockTimer=null;lock()},500)}
-function refreshLockDelay(){if(lockTimer===null)return;if(valid({...pair,y:pair.y+1})){clearTimeout(lockTimer);lockTimer=null}else{clearTimeout(lockTimer);lockTimer=setTimeout(()=>{lockTimer=null;lock()},500)}}
+function tryRotation(targetRot){
+ const kicks=[[0,0],[0,-1],[0,1],[1,0],[-1,0],[0,-2],[2,0],[-2,0]];
+ for(const [kx,ky] of kicks){const p={...pair,x:pair.x+kx,y:pair.y+ky,rot:targetRot};if(valid(p)){pair=p;return true}}
+ return false;
+}
+function rotate(){
+ if(!running||paused||over||busy)return;
+ const now=Date.now(),quarter=(pair.rot+1)%4;
+ if(tryRotation(quarter)){blockedRotationAt=0;render();refreshLockDelay();tone(360,.07,'triangle');return}
+ // A blocked quarter-turn can be followed by a 180-degree turn, as in Puyo-style rotation.
+ if(now-blockedRotationAt<700){if(tryRotation((pair.rot+2)%4)){blockedRotationAt=0;render();refreshLockDelay();tone(440,.09,'triangle');return}}
+ blockedRotationAt=now;
+}
+function scheduleLock(){if(lockTimer!==null)return;lockTimer=setTimeout(()=>{lockTimer=null;lock()},300)}
+function refreshLockDelay(){if(lockTimer===null)return;if(valid({...pair,y:pair.y+1})){clearTimeout(lockTimer);lockTimer=null}else{clearTimeout(lockTimer);lockTimer=setTimeout(()=>{lockTimer=null;lock()},300)}}
 function step(){if(!move(0,1))scheduleLock()}
 function drop(){if(!running||paused||over||busy)return;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}while(move(0,1)){}lock()}
 async function lock(){if(!pair||busy||paused||over)return;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}busy=true;let landed=[];for(let a of cells()){if(a.y<0){end();return}board[a.y][a.x]=a.c;landed.push(a.y*W+a.x)}pair=null;render(new Set(),new Set(),new Set(landed));tone(250,.08,'triangle');await sleep(200);await resolve();if(!over){pair=makePair();if(!valid(pair)){render();end();return}render()}busy=false}
 function end(){over=true;running=false;clearInterval(timer);if(musicTimer){clearInterval(musicTimer);musicTimer=null}$('status').textContent='ゲーム終了';$('message').textContent='ゲームオーバー！ SCORE '+score;$('banner').textContent='GAME OVER';$('start').textContent='▶ もう一度'}
 function tick(){clearInterval(timer);timer=setInterval(()=>{if(running&&!paused&&!busy&&!over)step()},1050)}
-function startMusic(){if(musicTimer)clearInterval(musicTimer);musicStep=0;const notes=[523,659,784,659,587,698,880,698,523,659,784,988,880,784,659,587];musicTimer=setInterval(()=>{if(!sound||!running||paused||over)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=notes[musicStep++%notes.length];g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.018,ctx.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.22);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.23)}catch(e){}},270)}
+function musicVoice(freq,duration,type='sawtooth',volume=.025,detune=0){
+ if(!ctx||freq<=0)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,ctx.currentTime);o.detune.value=detune;g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(volume,ctx.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+duration+.02);
+}
+function musicKick(){if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(125,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(42,ctx.currentTime+.13);g.gain.setValueAtTime(.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.15);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.16)}
+function musicNoise(duration,volume){if(!ctx)return;const n=Math.floor(ctx.sampleRate*duration),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=b;f.type='highpass';f.frequency.value=duration<.08?6500:1500;g.gain.setValueAtTime(volume,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);src.connect(f);f.connect(g);g.connect(ctx.destination);src.start();src.stop(ctx.currentTime+duration)}
+function startMusic(){
+ if(musicTimer)clearInterval(musicTimer);musicStep=0;
+ const lead=[76,-1,79,81,83,-1,81,79,76,79,81,83,88,-1,86,83,81,-1,83,86,88,91,88,86,83,81,79,-1,81,83,79,-1];
+ const bass=[45,-1,-1,-1,45,-1,-1,-1,41,-1,-1,-1,43,-1,-1,-1];
+ const chords=[[57,60,64],[53,57,60],[55,59,62],[52,55,59]];
+ const hz=n=>440*Math.pow(2,(n-69)/12);
+ musicTimer=setInterval(()=>{
+  if(!sound||!running||paused||over)return;
+  try{
+   ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
+   const i=musicStep%32,bar=Math.floor(i/8)%4,step=i%8;
+   const note=lead[i];if(note>0){musicVoice(hz(note),.17,'sawtooth',.025,-5);musicVoice(hz(note),.15,'square',.009,5)}
+   if(step===0){for(const n of chords[bar]){musicVoice(hz(n),.62,'sawtooth',.012,-7);musicVoice(hz(n+12),.5,'sawtooth',.008,7)}}
+   const bn=bass[(i%16)];if(bn>0)musicVoice(hz(bn),.28,'triangle',.055);
+   if(step===0||step===4)musicKick();if(step===2||step===6)musicNoise(.12,.045);if(step%2===0)musicNoise(.035,.012);
+   musicStep++;
+  }catch(e){}
+ },140);
+}
 function fresh(){clearInterval(timer);if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=makePair();running=true;paused=over=busy=false;$('status').textContent='プレイ中';$('banner').textContent='';$('message').textContent='同じ色を4個以上！';$('start').textContent='▶ スタート';$('pause').textContent='Ⅱ 停止';render();tick();startMusic();tone(520,.1)}
 function togglePause(){if(over||!running)return;paused=!paused;if(paused&&musicTimer){clearInterval(musicTimer);musicTimer=null}else if(!paused&&sound)startMusic();$('status').textContent=paused?'一時停止':'プレイ中';$('pause').textContent=paused?'▶ 再開':'Ⅱ 停止';$('message').textContent=paused?'休憩中です':'ゲーム再開！'}
 $('start').onclick=()=>{if(!running||over)fresh()};$('reset').onclick=()=>{$('resetDialog').hidden=false};$('resetYes').onclick=()=>{$('resetDialog').hidden=true;fresh()};$('resetNo').onclick=()=>{$('resetDialog').hidden=true};$('pause').onclick=togglePause;
