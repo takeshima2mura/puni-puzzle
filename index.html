@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101927">
+<meta name="theme-color" content="#39266e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35,6 +35,23 @@ button{border:1px solid #526782;border-radius:13px;background:#24364e;color:whit
 #message{min-height:18px;text-align:center;font-size:14px;color:#d9e5f5}
 #resetDialog{position:fixed;inset:0;z-index:20;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px}#resetDialog[hidden]{display:none}.dialogBox{width:min(100%,320px);padding:22px;border:1px solid #657994;border-radius:16px;background:#1c2b40;text-align:center;box-shadow:0 12px 40px #000b}.dialogBox p{font-size:18px;font-weight:800;margin:0 0 20px}.dialogActions{display:flex;gap:12px}.dialogActions button{flex:1;font-size:17px}
 footer{font-size:10px;line-height:1.15;color:var(--muted);text-align:center}
+
+/* v10: bright, polished arcade look */
+:root{color-scheme:dark;--bg:#17112f;--panel:#29204b;--muted:#d5c9ff;--accent:#ffe66d}
+html{background:#17112f}body{background:radial-gradient(ellipse at 50% -8%,#7656c9 0%,#39266e 38%,#17112f 78%);color:#fff}
+main{filter:saturate(1.08)}h1{font-size:22px;letter-spacing:.04em;text-shadow:0 2px 14px #c68cff88}
+.stat{background:linear-gradient(145deg,#392b67,#211a42);border:1px solid #9b7be8;border-radius:15px;box-shadow:0 5px 16px #100a2c88,inset 0 1px #ffffff25}.stat small{color:#d9caff;letter-spacing:.12em}.stat strong{color:#fff;text-shadow:0 0 12px #c99aff}
+#banner{color:#fff28a;text-shadow:0 0 8px #ffb52d,0 0 22px #ff6bc8}
+#board{background:linear-gradient(155deg,#21183f,#120e2b);border:2px solid #9274d7;box-shadow:0 0 0 3px #ffffff12,0 14px 36px #08051caa,0 0 24px #a77aff33}
+.cell{background:radial-gradient(circle at 35% 30%,#443b68,#241c42);box-shadow:inset 0 2px 5px #09051b99}
+.cell.filled{z-index:1;border-radius:50%;box-shadow:inset 0 3px 3px #ffffffa8,inset 0 -5px 0 #0003,0 3px 6px #09051b99,0 0 8px #ffffff25;background-image:radial-gradient(ellipse at 28% 18%,#ffffffa8 0 10%,transparent 34%),radial-gradient(ellipse at 70% 78%,#0002 0 18%,transparent 46%)}
+.cell.joined{z-index:3;filter:none;box-shadow:inset 0 3px 3px #ffffffa8,inset 0 -5px 0 #0003,0 3px 6px #09051b99,0 0 8px #ffffff25;background-image:radial-gradient(ellipse at 28% 18%,#ffffffa8 0 10%,transparent 34%),radial-gradient(ellipse at 70% 78%,#0002 0 18%,transparent 46%)}
+.connectors{position:absolute;inset:0;z-index:0;pointer-events:none}.connector{position:absolute;display:block;background-color:inherit;border-radius:999px;z-index:-1}.connector.up,.connector.down{left:30%;width:40%;height:46%}.connector.up{top:-25%}.connector.down{bottom:-25%}.connector.left,.connector.right{top:30%;height:40%;width:46%}.connector.left{left:-25%}.connector.right{right:-25%}
+.cell .face{z-index:2;gap:12%}.cell .eye{width:24%;height:28%;box-shadow:0 1px 2px #34204b66}.cell .eye:after{background:#33224b}
+.controls button{background:linear-gradient(155deg,#51417e,#302456);border:1px solid #a48be3;box-shadow:0 4px 0 #17112f,0 7px 14px #0d082477;font-size:23px}.controls button:active{filter:brightness(1.25)}
+button.primary{background:linear-gradient(135deg,#fff08a,#ffb84d);color:#42244d;border:1px solid #fff3b0;box-shadow:0 5px 18px #ffbb4d66}
+.actions button{background:linear-gradient(150deg,#49366f,#2a204d);border:1px solid #8068ba;box-shadow:0 3px 0 #17112f;font-size:14px}
+#message{color:#f0e9ff}footer{color:#c5b7ee}.dialogBox{background:linear-gradient(145deg,#392b67,#211a42);border-color:#9b7be8}
 </style>
 </head>
 <body><main>
@@ -52,7 +69,7 @@ footer{font-size:10px;line-height:1.15;color:var(--muted);text-align:center}
 (()=>{
 const W=6,H=12,C=['#ff5964','#39a8ff','#ffd447','#a879f5','#42d69b'],E=['🔴','🔵','🟡','🟣','🟢'];
 const $=id=>document.getElementById(id);
-let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,lockTimer=null,sound=true,ctx=null,musicTimer=null,musicStep=0,blockedRotationAt=0,musicBoost=0,musicBoostTimer=null,musicMode=0,dialogWasPaused=false;
+let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,lockTimer=null,sound=true,ctx=null,musicTimer=null,musicStep=0,blockedRotationAt=0,musicBoost=0,musicBoostTimer=null,musicMode=0,dialogWasPaused=false,groundRotationKickUsed=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function tone(f=440,d=.12,type='sine',v=.06){if(!sound)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
 function rand(){return Math.floor(Math.random()*5)}
@@ -61,44 +78,38 @@ function cells(p=pair){if(!p)return[];let dx=[0,1,0,-1][p.rot],dy=[-1,0,1,0][p.r
 function valid(p){return cells(p).every(a=>a.x>=0&&a.x<W&&a.y<H&&(a.y<0||board[a.y][a.x]===-1))}
 function render(flash=new Set(),burst=new Set(),bounce=new Set(),swap=new Set()){
  let m=board.map(r=>r.slice());if(pair)for(let a of cells())if(a.y>=0&&a.y<H&&a.x>=0&&a.x<W)m[a.y][a.x]=a.c;
- $('board').innerHTML='';for(let y=0;y<H;y++)for(let x=0;x<W;x++){let d=document.createElement('div'),c=m[y][x],k=y*W+x,links={up:false,right:false,down:false,left:false};if(c>=0){links.up=y>0&&m[y-1][x]===c;links.right=x<W-1&&m[y][x+1]===c;links.down=y<H-1&&m[y+1][x]===c;links.left=x>0&&m[y][x-1]===c;}const joined=Object.values(links).some(Boolean);d.className='cell'+(c>=0?' filled':'')+(joined?' joined':'')+(flash.has(k)?' pop':'')+(burst.has(k)?' burst':'')+(bounce.has(k)?' bounce':'')+(swap.has(k)?' swap':'');if(c>=0){const tl=links.up||links.left?'0%':'50%',tr=links.up||links.right?'0%':'50%',br=links.down||links.right?'0%':'50%',bl=links.down||links.left?'0%':'50%';d.style.borderRadius=`${tl} ${tr} ${br} ${bl}`;d.style.backgroundColor=C[c];d.innerHTML='<span class="face"><i class="eye"></i><i class="eye"></i></span>';} $('board').append(d)}
+ $('board').innerHTML='';for(let y=0;y<H;y++)for(let x=0;x<W;x++){let d=document.createElement('div'),c=m[y][x],settled=board[y][x],k=y*W+x,links={up:false,right:false,down:false,left:false};if(c>=0&&settled===c){links.up=y>0&&board[y-1][x]===c;links.right=x<W-1&&board[y][x+1]===c;links.down=y<H-1&&board[y+1][x]===c;links.left=x>0&&board[y][x-1]===c;}d.className='cell'+(c>=0?' filled':'')+(Object.values(links).some(Boolean)?' joined':'')+Object.keys(links).filter(dir=>links[dir]).map(dir=>' link-'+dir).join('')+(flash.has(k)?' pop':'')+(burst.has(k)?' burst':'')+(bounce.has(k)?' bounce':'')+(swap.has(k)?' swap':'');if(c>=0){d.style.backgroundColor=C[c];d.innerHTML=(Object.values(links).some(Boolean)?'<span class="connectors">'+Object.keys(links).filter(dir=>links[dir]).map(dir=>'<i class="connector '+dir+'"></i>').join('')+'</span>':'')+'<span class="face"><i class="eye"></i><i class="eye"></i></span>';} $('board').append(d)}
  $('score').textContent=score;$('chain').textContent=chain;$('next').innerHTML=next.map(i=>'<span style="display:inline-block;width:19px;height:19px;margin:0 2px;border-radius:50%;vertical-align:middle;background:'+C[i]+';box-shadow:inset 0 2px 3px #ffffff99,inset 0 -3px 0 #0004"></span>').join('');$('start').hidden=running&&!over;
 }
 function gravity(){let moved=false;for(let y=H-2;y>=0;y--)for(let x=0;x<W;x++)if(board[y][x]>=0&&board[y+1][x]===-1){board[y+1][x]=board[y][x];board[y][x]=-1;moved=true}return moved}
 async function settle(){while(gravity()){render();await sleep(85)}}
 function groups(){let seen=new Set(),out=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){let key=y*W+x;if(board[y][x]<0||seen.has(key))continue;let color=board[y][x],stack=[[x,y]],g=[];seen.add(key);while(stack.length){let [a,b]=stack.pop();g.push([a,b]);for(let [nx,ny] of [[a+1,b],[a-1,b],[a,b+1],[a,b-1]]){let k=ny*W+nx;if(nx>=0&&nx<W&&ny>=0&&ny<H&&!seen.has(k)&&board[ny][nx]===color){seen.add(k);stack.push([nx,ny])}}}if(g.length>=4)out.push(...g)}return out}
 async function resolve(){await settle();let depth=0,total=0;while(true){let g=groups();if(!g.length)break;depth++;chain=depth;musicBoost=depth;if(musicBoostTimer)clearTimeout(musicBoostTimer);$('chain').textContent=depth;total+=g.length;let keys=new Set(g.map(([x,y])=>y*W+x));$('banner').textContent=depth+'連鎖！ ✨';$('message').textContent=g.length+'個消える！';render(keys);tone(430+depth*115,.2,'triangle',.08);await sleep(420);render(new Set(),keys);await sleep(350);for(let [x,y] of g)board[y][x]=-1;render();await settle();score+=g.length*10*depth;$('score').textContent=score}chain=depth;$('chain').textContent=depth;if(depth){$('banner').textContent=depth+'連鎖！！ 🎉';$('message').textContent=total+'個消去！';tone(620+depth*130,.4,'sine',.08);musicBoostTimer=setTimeout(()=>{musicBoost=0;musicBoostTimer=null},1700)}else{$('banner').textContent='';$('message').textContent='次の一手！';musicBoost=0}}
-function move(dx,dy){if(!running||paused||over||busy)return false;let p={...pair,x:pair.x+dx,y:pair.y+dy};if(valid(p)){pair=p;blockedRotationAt=0;render();refreshLockDelay();return true}return false}
+function move(dx,dy){if(!running||paused||over||busy)return false;let p={...pair,x:pair.x+dx,y:pair.y+dy};if(valid(p)){pair=p;blockedRotationAt=0;if(dy>0)groundRotationKickUsed=false;render();refreshLockDelay();return true}return false}
 function tryRotation(targetRot,groundedOnly=false){
- const kicks=groundedOnly?[[0,0],[0,-1],[1,0],[-1,0],[0,-2]]:[[0,0],[0,-1],[0,1],[1,0],[-1,0],[0,-2],[2,0],[-2,0]];
- for(const [kx,ky] of kicks){const p={...pair,x:pair.x+kx,y:pair.y+ky,rot:targetRot};if(valid(p)){pair=p;return true}}
+ const kicks=groundedOnly?(groundRotationKickUsed?[[0,0],[1,0],[-1,0]]:[[0,0],[0,-1],[1,0],[-1,0]]):[[0,0],[0,-1],[0,1],[1,0],[-1,0],[0,-2],[2,0],[-2,0]];
+ for(const [kx,ky] of kicks){const p={...pair,x:pair.x+kx,y:pair.y+ky,rot:targetRot};if(valid(p)){pair=p;if(groundedOnly&&ky<0)groundRotationKickUsed=true;return true}}
  return false;
 }
 function rotate(){
  if(!running||paused||over||busy)return;
  const now=Date.now(),isVertical=pair.rot===0||pair.rot===2;
- // In a narrow vertical shaft, do not attempt wall-kicks: the first tap is inert.
- // A second tap within 480ms swaps the upper/lower colors in place.
- if(isVertical){
-   const direct={...pair,rot:(pair.rot+1)%4};
-   if(!valid(direct)){
-     if(now-blockedRotationAt>480){blockedRotationAt=now;tone(250,.045,'sine',.025);return;}
-     blockedRotationAt=0;pair.c=[pair.c[1],pair.c[0]];
-     const a=cells();const marks=new Set(a.filter(v=>v.y>=0&&v.y<H).map(v=>v.y*W+v.x));
-     render(new Set(),new Set(),new Set(),marks);tone(560,.13,'triangle',.07);setTimeout(()=>{if(pair&&running&&!over)render()},390);return;
-   }
- }
+ if(isVertical){const direct={...pair,rot:(pair.rot+1)%4};if(!valid(direct)){
+   if(now-blockedRotationAt>480){blockedRotationAt=now;tone(250,.045,'sine',.025);return;}
+   blockedRotationAt=0;pair.c=[pair.c[1],pair.c[0]];const a=cells();const marks=new Set(a.filter(v=>v.y>=0&&v.y<H).map(v=>v.y*W+v.x));render(new Set(),new Set(),new Set(),marks);tone(560,.13,'triangle',.07);setTimeout(()=>{if(pair&&running&&!over)render()},390);return;
+ }}
  blockedRotationAt=0;
  const grounded=!valid({...pair,y:pair.y+1});
  const turned=tryRotation((pair.rot+1)%4,grounded);
  if(turned){render();tone(360,.07,'triangle');}
+ if(grounded)scheduleLock();
 }
 
 function scheduleLock(){if(lockTimer!==null)return;lockTimer=setTimeout(()=>{lockTimer=null;if(!running||paused||over||busy)return;if(valid({...pair,y:pair.y+1}))return;lock()},300)}
 function refreshLockDelay(){if(lockTimer===null)return;if(valid({...pair,y:pair.y+1})){clearTimeout(lockTimer);lockTimer=null}else{clearTimeout(lockTimer);lockTimer=setTimeout(()=>{lockTimer=null;lock()},300)}}
 function step(){if(!move(0,1))scheduleLock()}
 function drop(){if(!running||paused||over||busy)return;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}while(move(0,1)){}lock()}
-async function lock(){if(!pair||busy||paused||over)return;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}busy=true;let landed=[];for(let a of cells()){if(a.y<0){end();return}board[a.y][a.x]=a.c;landed.push(a.y*W+a.x)}pair=null;render(new Set(),new Set(),new Set(landed));tone(250,.08,'triangle');await sleep(200);await resolve();if(!over){pair=makePair();if(!valid(pair)){render();end();return}render()}busy=false}
+async function lock(){if(!pair||busy||paused||over)return;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}busy=true;let landed=[];for(let a of cells()){if(a.y<0){end();return}board[a.y][a.x]=a.c;landed.push(a.y*W+a.x)}pair=null;groundRotationKickUsed=false;render(new Set(),new Set(),new Set(landed));tone(250,.08,'triangle');await sleep(200);await resolve();if(!over){pair=makePair();if(!valid(pair)){render();end();return}render()}busy=false}
 function end(){over=true;running=false;clearInterval(timer);if(musicTimer){clearInterval(musicTimer);musicTimer=null}$('status').textContent='ゲーム終了';$('message').textContent='ゲームオーバー！ SCORE '+score;$('banner').textContent='GAME OVER';$('start').textContent='▶ もう一度'}
 function tick(){clearInterval(timer);timer=setInterval(()=>{if(running&&!paused&&!busy&&!over)step()},1050)}
 function musicVoice(freq,duration,type='sawtooth',volume=.025,detune=0){
@@ -132,7 +143,7 @@ function startMusic(){
  },song.tempo);
 }
 
-function fresh(){musicBoost=0;if(musicBoostTimer){clearTimeout(musicBoostTimer);musicBoostTimer=null}clearInterval(timer);if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=makePair();running=true;paused=over=busy=false;$('status').textContent='プレイ中';$('banner').textContent='';$('message').textContent='同じ色を4個以上！';$('start').textContent='▶ スタート';$('pause').textContent='Ⅱ 停止';render();tick();startMusic();tone(520,.1)}
+function fresh(){musicBoost=0;if(musicBoostTimer){clearTimeout(musicBoostTimer);musicBoostTimer=null}clearInterval(timer);if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=makePair();groundRotationKickUsed=false;running=true;paused=over=busy=false;$('status').textContent='プレイ中';$('banner').textContent='';$('message').textContent='同じ色を4個以上！';$('start').textContent='▶ スタート';$('pause').textContent='Ⅱ 停止';render();tick();startMusic();tone(520,.1)}
 function togglePause(){if(over||!running)return;paused=!paused;if(paused&&musicTimer){clearInterval(musicTimer);musicTimer=null}else if(!paused&&sound)startMusic();$('status').textContent=paused?'一時停止':'プレイ中';$('pause').textContent=paused?'▶ 再開':'Ⅱ 停止';$('message').textContent=paused?'休憩中です':'ゲーム再開！'}
 $('start').onclick=()=>{if(!running||over)fresh()};$('reset').onclick=()=>{dialogWasPaused=paused;paused=true;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}$('status').textContent='確認中';$('resetDialog').hidden=false};$('resetYes').onclick=()=>{$('resetDialog').hidden=true;fresh()};$('resetNo').onclick=()=>{$('resetDialog').hidden=true;paused=dialogWasPaused;$('status').textContent=paused?'一時停止':'プレイ中';$('message').textContent=paused?'休憩中です':'ゲーム再開！'};$('pause').onclick=togglePause;
 $('rotate').onclick=rotate;
