@@ -27,7 +27,7 @@ h1{font-size:21px;margin:0}.sub{font-size:12px;color:var(--muted)}
 @keyframes burst{to{transform:scale(1.65);opacity:0;filter:brightness(3)}}
 .cell.bounce{animation:bounce .3s ease-out}
 @keyframes bounce{0%{transform:scale(1,.72)}40%{transform:scale(1.14,.9)}70%{transform:scale(.92,1.12)}100%{transform:scale(1)}}
-.controls{width:min(100%,330px);display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.controls{width:min(100%,360px);display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 button{border:1px solid #526782;border-radius:13px;background:#24364e;color:white;padding:13px 10px;font-size:20px;font-weight:800;box-shadow:0 3px 0 #101927;touch-action:manipulation}
 #start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;min-width:145px;box-shadow:0 5px 18px #000a}#start[hidden]{display:none}button:active{transform:translateY(2px);box-shadow:none}button.primary{background:#e5a82e;color:#172235;border-color:#ffd778}
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.actions button{font-size:15px;padding:11px 14px}
@@ -40,16 +40,16 @@ footer{font-size:10px;line-height:1.15;color:var(--muted);text-align:center}
 <div class="stats"><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>CHAIN</small><strong id="chain">0</strong></div><div class="stat"><small>NEXT</small><strong id="next">🔴🔵</strong></div></div>
 <div id="banner" aria-live="polite"></div><div id="boardWrap"><div id="board" aria-label="6列12段のゲーム盤"></div><button class="primary" id="start">▶ スタート</button></div>
 <div class="sub">同じ色を上下左右に4個以上つなげて消そう！</div>
-<div class="controls"><button id="left" aria-label="左">←</button><button id="rotate" aria-label="回転">↻</button><button id="right" aria-label="右">→</button><button id="down" style="grid-column:2" aria-label="下">↓</button></div>
+<div class="controls"><button id="left" aria-label="左">←</button><button id="right" aria-label="右">→</button><button id="down" aria-label="下">↓</button><button id="rotate" aria-label="回転">↻</button></div>
 <div class="actions"><button id="pause">Ⅱ 停止</button><button id="reset">↻ リセット</button><button id="sound">🔊 音 ON</button><button id="fullscreen">⛶ 全画面</button></div>
 <div id="message" aria-live="polite">スタートを押してね！</div>
-<footer>← → 移動・↑ 回転・↓ 高速落下・Space 一気に落下・P 停止<br>ホーム画面に追加するとアプリのように遊べます。</footer>
+<footer>左手：← → ↓ 移動・右手：↻ 回転・Space 一気に落下・P 停止<br>ホーム画面に追加するとアプリのように遊べます。</footer>
 </main>
 <script>
 (()=>{
 const W=6,H=12,C=['#ff5964','#39a8ff','#ffd447','#a879f5','#42d69b'],E=['🔴','🔵','🟡','🟣','🟢'];
 const $=id=>document.getElementById(id);
-let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,sound=true,ctx=null;
+let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,lockTimer=null,sound=true,ctx=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function tone(f=440,d=.12,type='sine',v=.06){if(!sound)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
 function rand(){return Math.floor(Math.random()*5)}
@@ -65,14 +65,16 @@ function gravity(){let moved=false;for(let y=H-2;y>=0;y--)for(let x=0;x<W;x++)if
 async function settle(){while(gravity()){render();await sleep(85)}}
 function groups(){let seen=new Set(),out=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){let key=y*W+x;if(board[y][x]<0||seen.has(key))continue;let color=board[y][x],stack=[[x,y]],g=[];seen.add(key);while(stack.length){let [a,b]=stack.pop();g.push([a,b]);for(let [nx,ny] of [[a+1,b],[a-1,b],[a,b+1],[a,b-1]]){let k=ny*W+nx;if(nx>=0&&nx<W&&ny>=0&&ny<H&&!seen.has(k)&&board[ny][nx]===color){seen.add(k);stack.push([nx,ny])}}}if(g.length>=4)out.push(...g)}return out}
 async function resolve(){await settle();let depth=0,total=0;while(true){let g=groups();if(!g.length)break;depth++;total+=g.length;let keys=new Set(g.map(([x,y])=>y*W+x));$('banner').textContent=depth+'連鎖！ ✨';$('message').textContent=g.length+'個消える！';render(keys);tone(430+depth*115,.2,'triangle',.08);await sleep(420);render(new Set(),keys);await sleep(350);for(let [x,y] of g)board[y][x]=-1;render();await settle();score+=g.length*10*depth;$('score').textContent=score}chain=depth;$('chain').textContent=depth;if(depth){$('banner').textContent=depth+'連鎖！！ 🎉';$('message').textContent=total+'個消去！';tone(620+depth*130,.4,'sine',.08)}else{$('banner').textContent='';$('message').textContent='次の一手！'}}
-function move(dx,dy){if(!running||paused||over||busy)return false;let p={...pair,x:pair.x+dx,y:pair.y+dy};if(valid(p)){pair=p;render();return true}return false}
-function rotate(){if(!running||paused||over||busy)return;let p={...pair,rot:(pair.rot+1)%4};if(!valid(p)){p.x++;if(!valid(p)){p.x-=2;if(!valid(p))return}}pair=p;render();tone(330,.06)}
-function step(){if(!move(0,1))lock()}
-function drop(){if(!running||paused||over||busy)return;while(move(0,1)){}lock()}
-async function lock(){if(!pair||busy||paused||over)return;busy=true;let landed=[];for(let a of cells()){if(a.y<0){end();return}board[a.y][a.x]=a.c;landed.push(a.y*W+a.x)}pair=null;render(new Set(),new Set(),new Set(landed));tone(250,.08,'triangle');await sleep(200);await resolve();if(!over){pair=makePair();if(!valid(pair)){render();end();return}render()}busy=false}
+function move(dx,dy){if(!running||paused||over||busy)return false;let p={...pair,x:pair.x+dx,y:pair.y+dy};if(valid(p)){pair=p;render();refreshLockDelay();return true}return false}
+function rotate(){if(!running||paused||over||busy)return;let p={...pair,rot:(pair.rot+1)%4};if(!valid(p)){p.x++;if(!valid(p)){p.x-=2;if(!valid(p))return}}pair=p;render();refreshLockDelay();tone(330,.06)}
+function scheduleLock(){if(lockTimer!==null)return;lockTimer=setTimeout(()=>{lockTimer=null;lock()},500)}
+function refreshLockDelay(){if(lockTimer===null)return;if(valid({...pair,y:pair.y+1})){clearTimeout(lockTimer);lockTimer=null}else{clearTimeout(lockTimer);lockTimer=setTimeout(()=>{lockTimer=null;lock()},500)}}
+function step(){if(!move(0,1))scheduleLock()}
+function drop(){if(!running||paused||over||busy)return;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}while(move(0,1)){}lock()}
+async function lock(){if(!pair||busy||paused||over)return;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}busy=true;let landed=[];for(let a of cells()){if(a.y<0){end();return}board[a.y][a.x]=a.c;landed.push(a.y*W+a.x)}pair=null;render(new Set(),new Set(),new Set(landed));tone(250,.08,'triangle');await sleep(200);await resolve();if(!over){pair=makePair();if(!valid(pair)){render();end();return}render()}busy=false}
 function end(){over=true;running=false;clearInterval(timer);$('status').textContent='ゲーム終了';$('message').textContent='ゲームオーバー！ SCORE '+score;$('banner').textContent='GAME OVER';$('start').textContent='▶ もう一度'}
-function tick(){clearInterval(timer);timer=setInterval(()=>{if(running&&!paused&&!busy&&!over)step()},650)}
-function fresh(){clearInterval(timer);board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=makePair();running=true;paused=over=busy=false;$('status').textContent='プレイ中';$('banner').textContent='';$('message').textContent='同じ色を4個以上！';$('start').textContent='▶ スタート';$('pause').textContent='Ⅱ 停止';render();tick();tone(520,.1)}
+function tick(){clearInterval(timer);timer=setInterval(()=>{if(running&&!paused&&!busy&&!over)step()},800)}
+function fresh(){clearInterval(timer);if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=makePair();running=true;paused=over=busy=false;$('status').textContent='プレイ中';$('banner').textContent='';$('message').textContent='同じ色を4個以上！';$('start').textContent='▶ スタート';$('pause').textContent='Ⅱ 停止';render();tick();tone(520,.1)}
 function togglePause(){if(over||!running)return;paused=!paused;$('status').textContent=paused?'一時停止':'プレイ中';$('pause').textContent=paused?'▶ 再開':'Ⅱ 停止';$('message').textContent=paused?'休憩中です':'ゲーム再開！'}
 $('start').onclick=()=>{if(!running||over)fresh()};$('reset').onclick=fresh;$('pause').onclick=togglePause;
 $('left').onclick=()=>move(-1,0);$('right').onclick=()=>move(1,0);$('rotate').onclick=rotate;
