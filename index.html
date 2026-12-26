@@ -86,17 +86,33 @@ body[data-theme="ocean"] .stat,body[data-theme="ocean"] .dialogBox{background:li
 body[data-theme="sunset"] .stat,body[data-theme="sunset"] .dialogBox{background:linear-gradient(145deg,#94446f,#512b65);border-color:#ffc080}
 body[data-theme="forest"] .stat,body[data-theme="forest"] .dialogBox{background:linear-gradient(145deg,#286c68,#183f50);border-color:#8ee0a8}
 body[data-theme="aurora"] .stat,body[data-theme="aurora"] .dialogBox{background:linear-gradient(145deg,#392b67,#211a42);border-color:#9b7be8}
+
+/* v15 title, missions and big-chain effects */
+#titleScreen{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#7656c9,#17112f 72%)}
+#titleScreen[hidden]{display:none}.titleCard{width:min(100%,380px);padding:28px 22px;border:1px solid #b59af2;border-radius:26px;background:linear-gradient(150deg,#392b67ee,#211a42f5);box-shadow:0 20px 60px #08051cbb;text-align:center}
+.titleLogo{font-size:34px;font-weight:1000;letter-spacing:.04em;text-shadow:0 0 20px #ff8ce8;margin:4px 0 5px}.version{color:#d9caff;font-size:12px;letter-spacing:.2em;margin-bottom:22px}.titleMenu{display:grid;gap:11px}.titleMenu button{font-size:18px;padding:14px}.titleNote{font-size:12px;color:#d9caff;margin-top:17px;line-height:1.7}
+#mission{width:100%;padding:6px 10px;border:1px solid #8068ba;border-radius:11px;background:#2a204d;color:#fff;font-size:12px;text-align:center}
+#mission strong{color:#fff08a}#missionProgress{height:5px;border-radius:9px;background:#120e2b;margin-top:5px;overflow:hidden}#missionFill{height:100%;width:0;background:linear-gradient(90deg,#42d69b,#fff08a);transition:width .2s}
+#banner.big-chain{color:#fff28a;text-shadow:0 0 10px #ffb52d,0 0 30px #ff3eaf;animation:bigChain .22s ease-in-out infinite alternate}
+@keyframes bigChain{to{transform:scale(1.22);filter:brightness(1.7)}}
+/* ぷに本体の輪郭を保ちつつ、接点を太く柔らかな一体形状に */
+.connector{border-radius:48% 52% 46% 54% / 52% 45% 55% 48%!important;transform:none!important;}
+.connector.up,.connector.down{left:12%!important;width:76%!important;height:92%!important}.connector.up{top:-32%!important}.connector.down{bottom:-32%!important;top:auto!important}
+.connector.left,.connector.right{top:12%!important;height:76%!important;width:92%!important}.connector.left{left:-32%!important}.connector.right{right:-32%!important;left:auto!important}
+.cell.joined{overflow:visible}.cell.joined .face{z-index:6}
+
 </style>
 </head>
 <body><main>
-<header><h1>🫧 ぷにぷにパズル</h1><span id="status" class="sub">準備OK</span></header>
+<header><h1>🫧 ぷにぷにパズル <small style="font-size:10px">v15</small></h1><span id="status" class="sub">準備OK</span></header>
 <div class="stats"><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>CHAIN</small><strong id="chain">0</strong></div><div class="stat"><small>NEXT</small><strong id="next">🔴🔵</strong></div><div class="stat"><small>BEST</small><strong id="best">0</strong></div></div>
-<div id="banner" aria-live="polite"></div><div id="boardWrap"><div id="board" aria-label="6列12段のゲーム盤"></div><button class="primary" id="start">▶ スタート</button></div>
+<div id="banner" aria-live="polite"></div><div id="mission">🎯 ミッション：<strong id="missionText">3連鎖を達成</strong> <span id="missionCount">0/3</span><div id="missionProgress"><div id="missionFill"></div></div></div><div id="boardWrap"><div id="board" aria-label="6列12段のゲーム盤"></div><button class="primary" id="start">▶ スタート</button></div>
 <div class="sub">同じ色を上下左右に4個以上つなげて消そう！</div>
 <div class="controls"><button id="left" aria-label="左へ移動">←</button><button id="down" aria-label="下へ移動">↓</button><button id="right" aria-label="右へ移動">→</button><button id="rotateReverse" aria-label="左回転">↺</button><button id="rotate" aria-label="右回転">↻</button></div>
 <div class="actions"><button id="pause">Ⅱ 停止</button><button id="reset">↻ リセット</button><button id="music">🎵 曲</button><button id="theme">🌈 背景</button><button id="ranking">🏆 記録</button><button id="sound">🔊 音 ON</button></div>
 <div id="message" aria-live="polite">スタートを押してね！</div>
 <div id="resetDialog" hidden role="dialog" aria-modal="true" aria-labelledby="resetQuestion"><div class="dialogBox"><p id="resetQuestion">本当にリセットしますか？</p><div class="dialogActions"><button id="resetYes" class="primary">はい</button><button id="resetNo">いいえ</button></div></div></div>
+<div id="titleScreen"><div class="titleCard"><div class="titleLogo">🫧 ぷにぷにパズル</div><div class="version">VERSION 15</div><div class="titleMenu"><button class="primary" id="titleStart">▶ ゲームスタート</button><button id="howTo">？ 遊び方</button><button id="titleSettings">⚙ 設定・FEVER</button><button id="titleRecords">🏆 記録</button></div><div class="titleNote">ぷにを4つ以上つなげて消そう！<br>連鎖をつなげてハイスコアを目指そう。</div></div></div>
 <div id="rankingDialog" hidden role="dialog" aria-modal="true"><div class="dialogBox"><p>🏆 ベストスコア TOP 5</p><ol id="rankingList"></ol><div class="dialogActions"><button id="rankingClose" class="primary">閉じる</button></div></div></div>
 <footer>左手：← ↓ → 移動・右手：↻ 回転・Space 一気に落下・P 停止<br>ホーム画面に追加するとアプリのように遊べます。</footer>
 </main>
@@ -104,7 +120,7 @@ body[data-theme="aurora"] .stat,body[data-theme="aurora"] .dialogBox{background:
 (()=>{
 const W=6,H=12,C=['#ff5964','#39a8ff','#ffd447','#a879f5','#42d69b'],E=['🔴','🔵','🟡','🟣','🟢'];
 const $=id=>document.getElementById(id);
-let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,lockTimer=null,sound=true,ctx=null,musicTimer=null,musicStep=0,blockedRotationAt=0,musicBoost=0,musicBoostTimer=null,musicMode=0,themeMode=0,dialogWasPaused=false,groundRotationKickUsed=false;
+let board,pair,next,score,chain,running=false,paused=false,over=false,busy=false,timer=null,lockTimer=null,sound=true,ctx=null,musicTimer=null,musicStep=0,blockedRotationAt=0,musicBoost=0,musicBoostTimer=null,musicMode=0,themeMode=0,dialogWasPaused=false,groundRotationKickUsed=false,feverEnabled=false,feverActive=false,missionType=0,missionValue=0,totalCleared=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function randomChoiceIndex(length){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%length}catch(e){return Math.floor(Math.random()*length)}}
 function tone(f=440,d=.12,type='sine',v=.06){if(!sound)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
@@ -125,26 +141,17 @@ function render(flash=new Set(),burst=new Set(),bounce=new Set(),swap=new Set())
 function gravity(){let moved=false;for(let y=H-2;y>=0;y--)for(let x=0;x<W;x++)if(board[y][x]>=0&&board[y+1][x]===-1){board[y+1][x]=board[y][x];board[y][x]=-1;moved=true}return moved}
 async function settle(){while(gravity()){render();await sleep(85)}}
 function groups(){let seen=new Set(),out=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){let key=y*W+x;if(board[y][x]<0||seen.has(key))continue;let color=board[y][x],stack=[[x,y]],g=[];seen.add(key);while(stack.length){let [a,b]=stack.pop();g.push([a,b]);for(let [nx,ny] of [[a+1,b],[a-1,b],[a,b+1],[a,b-1]]){let k=ny*W+nx;if(nx>=0&&nx<W&&ny>=0&&ny<H&&!seen.has(k)&&board[ny][nx]===color){seen.add(k);stack.push([nx,ny])}}}if(g.length>=4)out.push(...g)}return out}
-async function resolve(){await settle();let depth=0,total=0;while(true){let g=groups();if(!g.length)break;depth++;chain=depth;musicBoost=depth;if(musicBoostTimer)clearTimeout(musicBoostTimer);$('chain').textContent=depth;total+=g.length;let keys=new Set(g.map(([x,y])=>y*W+x));$('banner').textContent=depth+'連鎖！ ✨';$('message').textContent=g.length+'個消える！';render(keys);tone(430+depth*115,.2,'triangle',.08);await sleep(420);render(new Set(),keys);await sleep(350);for(let [x,y] of g)board[y][x]=-1;render();await settle();const bonus=depth>1?depth*50:0;score+=g.length*10*depth+bonus;$('score').textContent=score;if(bonus)$('message').textContent=total+'個消去！ コンボボーナス +'+bonus}chain=depth;$('chain').textContent=depth;if(depth){$('banner').textContent=depth+'連鎖！！ 🎉';$('message').textContent=total+'個消去！';tone(620+depth*130,.4,'sine',.08);musicBoostTimer=setTimeout(()=>{musicBoost=0;musicBoostTimer=null},1700)}else{$('banner').textContent='';$('message').textContent='次の一手！';musicBoost=0}}
+async function resolve(){await settle();let depth=0,total=0;while(true){let g=groups();if(!g.length)break;depth++;chain=depth;musicBoost=depth;if(musicBoostTimer)clearTimeout(musicBoostTimer);$('chain').textContent=depth;total+=g.length;let keys=new Set(g.map(([x,y])=>y*W+x));$('banner').className=depth>=5?'big-chain':'';$('banner').textContent=depth>=5?'🔥 '+depth+'連鎖！！ FEVER 🔥':depth+'連鎖！ ✨';$('message').textContent=g.length+'個消える！';render(keys);tone(430+depth*115,.2,'triangle',.08);await sleep(depth>=5?560:420);render(new Set(),keys);await sleep(350);for(let [x,y] of g)board[y][x]=-1;render();await settle();totalCleared+=g.length;missionValue=missionType===0?Math.max(missionValue,depth):totalCleared;updateMission();const bonus=depth>1?depth*50:0;score+=g.length*10*depth+bonus;if(feverEnabled&&depth>=3){feverActive=true;score+=g.length*5;$('message').textContent='FEVER BONUS +'+(g.length*5)}$('score').textContent=score;if(bonus)$('message').textContent=total+'個消去！ コンボボーナス +'+bonus}chain=depth;$('chain').textContent=depth;if(depth){$('banner').className=depth>=5?'big-chain':'';$('banner').textContent=depth>=5?'🌟 '+depth+'連鎖！！ 🌟':depth+'連鎖！！ 🎉';$('message').textContent=total+'個消去！';tone(620+depth*130,.4,'sine',.08);musicBoostTimer=setTimeout(()=>{musicBoost=0;feverActive=false;musicBoostTimer=null},1700)}else{$('banner').textContent='';$('banner').className='';$('message').textContent='次の一手！';musicBoost=0;feverActive=false}}
+function updateMission(){const goal=missionType===0?3:30;const value=missionValue;$('missionText').textContent=missionType===0?'3連鎖を達成':'ぷにを合計30個消す';$('missionCount').textContent=Math.min(value,goal)+'/'+goal;$('missionFill').style.width=Math.min(100,value/goal*100)+'%';if(value>=goal)$('missionText').textContent='達成！ 次のプレイも挑戦しよう！'}
+
 function move(dx,dy){if(!running||paused||over||busy)return false;let p={...pair,x:pair.x+dx,y:pair.y+dy};if(valid(p)){pair=p;blockedRotationAt=0;if(dy>0)groundRotationKickUsed=false;render();refreshLockDelay();return true}return false}
 function tryRotation(targetRot,groundedOnly=false){
- const kicks=groundedOnly?(groundRotationKickUsed?[[0,0],[1,0],[-1,0]]:[[0,0],[0,-1],[1,0],[-1,0]]):[[0,0],[0,-1],[0,1],[1,0],[-1,0],[0,-2],[2,0],[-2,0]];
+ // 画面端・積み上がり際で左右どちらの回転も成立するよう、左右壁蹴りを両方向に試す
+ const kicks=groundedOnly?[[0,0],[1,0],[-1,0],[2,0],[-2,0],[0,-1],[1,-1],[-1,-1]]:[[0,0],[1,0],[-1,0],[2,0],[-2,0],[0,-1],[1,-1],[-1,-1],[0,1]];
  for(const [kx,ky] of kicks){const p={...pair,x:pair.x+kx,y:pair.y+ky,rot:targetRot};if(valid(p)){pair=p;if(groundedOnly&&ky<0)groundRotationKickUsed=true;return true}}
  return false;
 }
-function rotate(direction=1){
- if(!running||paused||over||busy)return;
- const now=Date.now(),isVertical=pair.rot===0||pair.rot===2;
- if(isVertical){const direct={...pair,rot:(pair.rot+direction+4)%4};if(!valid(direct)){
-   if(now-blockedRotationAt>480){blockedRotationAt=now;tone(250,.045,'sine',.025);return;}
-   blockedRotationAt=0;pair.c=[pair.c[1],pair.c[0]];const a=cells();const marks=new Set(a.filter(v=>v.y>=0&&v.y<H).map(v=>v.y*W+v.x));render(new Set(),new Set(),new Set(),marks);tone(560,.13,'triangle',.07);setTimeout(()=>{if(pair&&running&&!over)render()},390);return;
- }}
- blockedRotationAt=0;
- const grounded=!valid({...pair,y:pair.y+1});
- const turned=tryRotation((pair.rot+direction+4)%4,grounded);
- if(turned){render();tone(360,.07,'triangle');}
- if(grounded)scheduleLock();
-}
+function rotate(direction=1){if(!running||paused||over||busy||!pair)return;const grounded=!valid({...pair,y:pair.y+1});const turned=tryRotation((pair.rot+direction+4)%4,grounded);if(turned){blockedRotationAt=0;render();tone(360,.07,'triangle');refreshLockDelay()}else tone(250,.045,'sine',.025)}
 
 function scheduleLock(){if(lockTimer!==null)return;lockTimer=setTimeout(()=>{lockTimer=null;if(!running||paused||over||busy)return;if(valid({...pair,y:pair.y+1}))return;lock()},300)}
 function refreshLockDelay(){if(lockTimer===null)return;if(valid({...pair,y:pair.y+1})){clearTimeout(lockTimer);lockTimer=null}else{clearTimeout(lockTimer);lockTimer=setTimeout(()=>{lockTimer=null;lock()},300)}}
@@ -186,7 +193,7 @@ function startMusic(){
  },song.tempo);
 }
 
-function fresh(){musicBoost=0;if(musicBoostTimer){clearTimeout(musicBoostTimer);musicBoostTimer=null}clearInterval(timer);if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=makePair();groundRotationKickUsed=false;running=true;paused=over=busy=false;$('status').textContent='プレイ中';$('banner').textContent='';$('message').textContent='同じ色を4個以上！';$('start').textContent='▶ スタート';$('pause').textContent='Ⅱ 停止';render();tick();startMusic();playCue('start')}
+function fresh(){totalCleared=0;missionType=randomChoiceIndex(2);missionValue=0;updateMission();feverActive=false;musicBoost=0;if(musicBoostTimer){clearTimeout(musicBoostTimer);musicBoostTimer=null}clearInterval(timer);if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=makePair();groundRotationKickUsed=false;running=true;paused=over=busy=false;$('status').textContent='プレイ中';$('banner').textContent='';$('message').textContent='同じ色を4個以上！';$('start').textContent='▶ スタート';$('pause').textContent='Ⅱ 停止';render();tick();startMusic();playCue('start')}
 function togglePause(){if(over){fresh();return}if(!running)return;paused=!paused;if(paused&&musicTimer){clearInterval(musicTimer);musicTimer=null}else if(!paused&&sound)startMusic();$('status').textContent=paused?'一時停止':'プレイ中';$('pause').textContent=paused?'▶ 再開':'Ⅱ 停止';$('message').textContent=paused?'休憩中です':'ゲーム再開！'}
 $('start').onclick=()=>{if(!running||over)fresh()};$('reset').onclick=()=>{dialogWasPaused=paused;paused=true;if(lockTimer!==null){clearTimeout(lockTimer);lockTimer=null}$('status').textContent='確認中';$('resetDialog').hidden=false};$('resetYes').onclick=()=>{$('resetDialog').hidden=true;fresh()};$('resetNo').onclick=()=>{$('resetDialog').hidden=true;paused=dialogWasPaused;$('status').textContent=paused?'一時停止':'プレイ中';$('message').textContent=paused?'休憩中です':'ゲーム再開！'};$('pause').onclick=togglePause;
 $('rotate').onclick=()=>rotate(1);$('rotateReverse').onclick=()=>rotate(-1);
@@ -201,11 +208,12 @@ $('music').onclick=()=>{musicMode=(musicMode+1)%5;$('music').textContent='🎵 �
 $('theme').onclick=()=>{themeMode=(themeMode+1)%5;const themes=['aurora','candy','ocean','sunset','forest'];const names=['オーロラ','キャンディ','オーシャン','サンセット','フォレスト'];document.body.dataset.theme=themes[themeMode];$('theme').textContent='🌈 '+names[themeMode];tone(620,.09,'triangle')};
 $('ranking').onclick=()=>{const a=getScores();$('rankingList').innerHTML=a.length?a.map(x=>'<li>'+x.score.toLocaleString()+'点 <small>('+x.date+')</small></li>').join(''):'<li>まだ記録がありません</li>';$('rankingDialog').hidden=false};
 $('rankingClose').onclick=()=>$('rankingDialog').hidden=true;
+$('titleStart').onclick=()=>{$('titleScreen').hidden=true;fresh()};$('howTo').onclick=()=>alert('左右ボタンで移動、↓で高速落下。↺↻で左右回転。\n同じ色を上下左右に4個以上つなげると消えます。連鎖を狙おう！');$('titleSettings').onclick=()=>{feverEnabled=!feverEnabled;$('titleSettings').textContent=feverEnabled?'⚙ FEVER：ON（再タップでOFF）':'⚙ FEVER：OFF（再タップでON）';alert('試験機能 FEVER：'+(feverEnabled?'ON':'OFF')+'。3連鎖以上で追加ボーナスが入ります。')};$('titleRecords').onclick=()=>{$('titleScreen').hidden=true;$('ranking').click()};
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊 音 ON':'🔇 音 OFF';if(sound){tone(500);if(running&&!paused&&!over)startMusic()}else if(musicTimer){clearInterval(musicTimer);musicTimer=null}};
 document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(e.key)){e.preventDefault()}if(e.key==='ArrowLeft')move(-1,0);if(e.key==='ArrowRight')move(1,0);if(e.key==='ArrowDown')step();if(e.key==='ArrowUp')rotate(1);if(e.key==='z'||e.key==='Z')rotate(-1);if(e.key===' ')drop();if(e.key.toLowerCase()==='p')togglePause()});
 board=Array.from({length:H},()=>Array(W).fill(-1));score=chain=0;next=[rand(),rand()];pair=null;
 const themes=['aurora','candy','ocean','sunset','forest'];themeMode=randomChoiceIndex(themes.length);musicMode=randomChoiceIndex(5);document.body.dataset.theme=themes[themeMode];updateBest();
-$('music').textContent='🎵 曲 '+(musicMode+1);$('theme').textContent='🌈 '+['オーロラ','キャンディ','オーシャン','サンセット','フォレスト'][themeMode];running=false;paused=over=busy=false;clearInterval(timer);$('status').textContent='準備OK';$('message').textContent='スタートを押してね！';render();
+$('music').textContent='🎵 曲 '+(musicMode+1);$('theme').textContent='🌈 '+['オーロラ','キャンディ','オーシャン','サンセット','フォレスト'][themeMode];running=false;paused=over=busy=false;clearInterval(timer);$('status').textContent='準備OK';$('message').textContent='タイトル画面からスタート！';$('titleScreen').hidden=false;updateMission();render();
 })();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
